@@ -5,6 +5,16 @@ import './style.css';
 const categories = ['Our Memories'];
 const localDbName = 'little-world-memory-book';
 const localStoreName = 'photos';
+const bundledMemories = [
+  { id: '62ae11e9-1cbe-47da-a783-75c115be7c8d', position: 0, image_url: '/memories/memory-01.jpg' },
+  { id: 'a93e127f-351f-410d-aca1-d003edfc83ed', position: 1, image_url: '/memories/memory-02.jpg' },
+  { id: '86bbdadf-e4f6-4ebb-9cee-039916153c35', position: 2, image_url: '/memories/memory-03.jpg' },
+  { id: '38f90166-b52e-4942-8eec-3af047fff560', position: 3, image_url: '/memories/memory-04.jpg' },
+  { id: 'f01db1aa-9f55-449d-a9f5-03bdbbc3f05a', position: 4, image_url: '/memories/memory-05.jpg' },
+  { id: 'c7fad1bf-28ac-4f36-b0b7-1308c3b90038', position: 5, image_url: '/memories/memory-06.jpg' },
+  { id: 'daac6c4c-fa8c-44ab-9b93-c6e952a7f782', position: 6, image_url: '/memories/memory-07.jpg' },
+  { id: '535c355f-978b-4574-a6ed-ddb7c0f740ba', position: 7, image_url: '/memories/memory-08.jpg' },
+].map((entry) => ({ ...entry, title: 'A little moment ♡', caption: '', memory_date: null, category: categories[0], bundled: true }));
 const configuredUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
 const configuredKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 const supabase = configuredUrl && configuredKey && !configuredUrl.includes('your-project')
@@ -65,6 +75,12 @@ function imageFor(entry) {
   return imageUrls.get(entry.id);
 }
 
+function includeBundledMemories(entries) {
+  const memoriesById = new Map(bundledMemories.map((entry) => [entry.id, entry]));
+  entries.forEach((entry) => memoriesById.set(entry.id, entry));
+  return [...memoriesById.values()];
+}
+
 function isEditable() {
   return !supabase || Boolean(state.owner);
 }
@@ -89,7 +105,8 @@ function setOwnerUi() {
 async function loadEntries() {
   if (!supabase) {
     try {
-      state.entries = await localRequest('readonly', (store) => store.getAll());
+      const localEntries = await localRequest('readonly', (store) => store.getAll());
+      state.entries = includeBundledMemories(localEntries);
       setCloudStatus('Private preview on this device', 'local');
     } catch (error) {
       setCloudStatus('Local photo storage is unavailable in this browser', 'error');
@@ -106,10 +123,11 @@ async function loadEntries() {
     $('#booth-hint').textContent = `Shared gallery unavailable: ${error.message}`;
     return;
   }
-  state.entries = data.map((entry) => ({
+  const sharedEntries = data.map((entry) => ({
     ...entry,
     image_url: supabase.storage.from('memory-book').getPublicUrl(entry.storage_path).data.publicUrl,
   }));
+  state.entries = includeBundledMemories(sharedEntries);
   setCloudStatus(state.owner ? 'Shared online · owner editing enabled' : 'Shared online · public view', state.owner ? 'online owner' : 'online');
   renderGallery();
 }
@@ -127,12 +145,12 @@ function renderGallery() {
   $('#page-note').innerHTML = '<span>✎</span> Our story, kept close.';
   const cards = visible.map((entry, index) => {
     const image = imageFor(entry);
-    const editControls = isEditable() ? `
+    const editControls = isEditable() && !entry.bundled ? `
       <div class="polaroid-tools" aria-label="Memory actions">
         <button type="button" data-action="move-up" data-id="${entry.id}" aria-label="Move photo earlier" ${index === 0 ? 'disabled' : ''}>↑</button>
         <button type="button" data-action="delete" data-id="${entry.id}" aria-label="Delete memory">×</button>
       </div>` : '';
-    return `<article class="polaroid-card photo-card tilt-${(index % 5) + 1}" draggable="${isEditable()}" data-id="${entry.id}">
+    return `<article class="polaroid-card photo-card tilt-${(index % 5) + 1}" draggable="${isEditable() && !entry.bundled}" data-id="${entry.id}">
       <button class="photo-button" type="button" data-action="open" data-id="${entry.id}" aria-label="View a little memory">
         <img src="${escapeHtml(image)}" alt="A little memory" loading="lazy" />
       </button>

@@ -8,7 +8,7 @@ A responsive birthday surprise website with one shared **Our Memories** scrapboo
 2. In this folder, run `npm install`.
 3. Run `npm run dev` and open the local URL printed by Vite.
 
-Without Supabase credentials, the Memory Book runs in private local-preview mode using IndexedDB. Those preview photos are only available in that browser and are not shared online. The other personal edits and uploaded audio are also saved in the current browser only.
+The eight bundled photos in **Our Memories** are static site assets and are visible to every visitor. Without Supabase credentials, any additional photos you upload are saved only in that browser's IndexedDB. Other personal edits and uploaded audio are also saved in the current browser only.
 
 ## Enable the shared Memory Book
 
@@ -29,8 +29,9 @@ Owner editing is protected by Supabase Auth and row-level security. Photo link I
 
 ## What persists where
 
-- Shared Memory Book photos and metadata: Supabase Storage and Postgres, when configured.
-- Memory Book preview without Supabase: IndexedDB in the current browser only.
+- The eight bundled Memory Book photos: `public/memories/`, included in the deployed site and publicly visible.
+- Additional shared Memory Book photos and metadata: Supabase Storage and Postgres, when configured.
+- Additional photo previews without Supabase: IndexedDB in the current browser only.
 - Letters, birthday note, reasons, jar notes, and gift message: browser local storage. Edit these in the source or deploy a shared content backend if both devices need live-shared personalization.
 - Playlist audio: selected files stay in browser memory and need to be selected again after reload. A Spotify track, album, playlist, episode, or show URL can be embedded with Spotify's official player; the selected URL is saved in browser local storage and does not sync to another device unless you configure that link in the deployed site.
 - Photobooth camera access: requires HTTPS in deployment (localhost is allowed during development). The **Send to her** action uploads to Supabase and copies a link to the clipboard. Without Supabase, use the download control.
@@ -52,6 +53,6 @@ Owner editing is protected by Supabase Auth and row-level security. Photo link I
 ## Notes
 
 - The site does not include fabricated couple photos or personal relationship facts. Add actual images and personal text through the owner tools or editors.
-- Images attached to the original request were not available as files in the workspace; the scrapbook therefore starts with empty decorative frames.
+- Eight original photos recovered from this browser's local scrapbook are bundled in `public/memories/`. They are public site assets; only include photos you are comfortable sharing with visitors.
 - Cloud gallery access, uploads, owner controls, and share links require a configured Supabase project. They cannot be tested until project credentials and an owner user are supplied.
 - Deleting a cloud memory requires a browser confirmation. Keep backups of original images elsewhere if they matter to you.
