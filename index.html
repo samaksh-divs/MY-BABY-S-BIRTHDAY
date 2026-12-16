@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fff8f4" />
+    <meta name="description" content="A tiny birthday world made with love." />
+    <title>A Little World | Made with love</title>
+  </head>
+  <body>
+    <div class="welcome-screen" id="welcome-screen" aria-labelledby="welcome-title">
+      <div class="welcome-card">
+        <span class="welcome-mark" aria-hidden="true">♡</span>
+        <p class="eyebrow">A small surprise, just for you</p>
+        <h1 id="welcome-title">Welcome to<br /><em>Your Little World</em></h1>
+        <p class="welcome-copy">A tiny place filled with love, memories, surprises, and everything that reminds me of you.</p>
+        <button class="button button-primary" id="enter-world">Enter your little world <span aria-hidden="true">↗</span></button>
+        <span class="welcome-date">December 20 · yours, always</span>
+      </div>
+      <span class="welcome-spark spark-one" aria-hidden="true">✳</span>
+      <span class="welcome-spark spark-two" aria-hidden="true">✧</span>
+      <span class="welcome-spark spark-three" aria-hidden="true">♡</span>
+    </div>
+
+    <header class="site-header">
+      <a class="wordmark" href="#home" aria-label="A Little World, home"><span class="wordmark-flower">✿</span> a little world</a>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+        <a href="#home">Home</a>
+        <a href="#memory-book">Our Memories</a>
+        <a href="#photobooth">Our Photobooth</a>
+        <a href="#letters">Love Letters</a>
+        <a href="#cake">Birthday Cake</a>
+        <a href="#playlist">Our Playlist</a>
+        <a href="#reasons">100 Reasons</a>
+        <a href="#love-jar">Love Jar</a>
+        <a href="#gift">Mystery Gift</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="home-section section-wrap" id="home">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="tiny-star">✦</span> For my favourite person</p>
+          <h1>Today, the whole<br />little world is <em>yours.</em></h1>
+          <p class="hero-lede">Happy birthday, my love. I made you a little corner of the internet to hold our pictures, tiny notes, and all the things I never want you to forget.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#memory-book">Open our memory book <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="#cake">Make a birthday wish <span aria-hidden="true">→</span></a>
+          </div>
+          <p class="hero-date"><span>20</span><span>DECEMBER</span><span>♡</span></p>
+        </div>
+        <div class="hero-art" aria-label="A scrapbook of memories waiting to be filled">
+          <div class="hero-sun"></div>
+          <div class="hero-polaroid hero-polaroid-back"><div class="empty-photo"><span>✿</span></div><p>the little things</p></div>
+          <div class="hero-polaroid hero-polaroid-front"><div class="empty-photo"><span>♡</span></div><p>us, always</p></div>
+          <span class="hero-doodle doodle-heart">♡</span><span class="hero-doodle doodle-star">✳</span>
+          <span class="hero-ribbon">made<br />with love</span>
+        </div>
+        <a class="scroll-cue" href="#memory-book"><span></span> the story starts here</a>
+      </section>
+
+      <section class="memory-section section-wrap" id="memory-book">
+        <div class="section-heading memory-heading">
+          <p class="eyebrow">A scrapbook for us <span class="tiny-star">✦</span></p>
+          <h2><em>Our Memories</em> <span class="heading-heart">♡</span></h2>
+          <p>Every picture has a story, and every story reminds me of us.</p>
+        </div>
+        <div class="memory-toolbar">
+          <p class="collection-label"><span>♡</span> Our Memories</p>
+          <div class="memory-actions">
+            <div class="cloud-status" id="cloud-status" aria-live="polite"><span class="status-dot"></span><span>Private preview on this device</span></div>
+            <button class="button button-small button-outline" id="owner-toggle" type="button">Owner sign in</button>
+            <label class="button button-small button-primary upload-button" for="memory-upload">Add photos <span aria-hidden="true">＋</span></label>
+            <input id="memory-upload" type="file" accept="image/*" multiple hidden />
+          </div>
+        </div>
+        <div class="owner-panel" id="owner-panel" hidden>
+          <form id="owner-form">
+            <label>Email <input type="email" id="owner-email" autocomplete="username" required /></label>
+            <label>Password <input type="password" id="owner-password" autocomplete="current-password" required /></label>
+            <button class="button button-primary button-small" type="submit">Sign in to edit</button>
+            <button class="text-button" id="owner-signout" type="button" hidden>Sign out</button>
+          </form>
+          <p id="owner-message">Only the owner account can edit shared memories. Visitors can browse without an account.</p>
+        </div>
+        <div class="memory-page-note" id="page-note"><span>✎</span> Our story, kept close.</div>
+        <div class="scrapbook-grid" id="memory-gallery" aria-live="polite"></div>
+        <div class="memory-footer"><span>Collected with love <b>♡</b></span><span id="memory-count">0 little moments</span></div>
+      </section>
+
+      <section class="photobooth-section section-wrap" id="photobooth">
+        <div class="section-heading section-heading-left">
+          <p class="eyebrow">Click, keep, send <span class="tiny-star">✦</span></p>
+          <h2>Our <em>Photobooth</em></h2>
+          <p>One picture from you, one from her. Send the first photo as a link; she can add hers whenever she opens it.</p>
+        </div>
+        <div class="handoff-banner" id="handoff-banner" hidden aria-live="polite"></div>
+        <div class="booth-columns">
+          <article class="booth-person" id="booth-person-one">
+            <header><span>PHOTO ONE</span><h3>Your photo</h3><p>This is the picture she will receive.</p></header>
+            <div class="booth-stage">
+              <video id="camera-video" autoplay playsinline muted hidden></video>
+              <img id="booth-preview" alt="Your photobooth picture" hidden />
+              <div class="booth-empty" id="booth-empty"><span class="camera-doodle">♡</span><span>Your picture goes here</span></div>
+              <div class="booth-countdown" id="booth-countdown" hidden></div>
+              <span class="booth-flash" id="booth-flash"></span>
+            </div>
+            <div class="booth-controls">
+              <div class="booth-selects"><label class="control-row">Filter<select id="booth-filter"><option value="none">Natural</option><option value="warm">Warm glow</option><option value="pink">Rosy</option><option value="lavender">Lavender</option><option value="vintage">Vintage</option></select></label><label class="control-row">Timer<select id="booth-timer"><option value="0">No timer</option><option value="3">3 seconds</option><option value="5">5 seconds</option></select></label></div>
+              <div class="booth-buttons"><button class="button button-outline" id="camera-start">Start camera</button><button class="button button-primary" id="capture-photo">Take photo ♡</button></div>
+              <label class="button button-small button-outline file-button" for="booth-file">Choose a photo</label><input id="booth-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+              <label class="control-row caption-control">A little caption<input id="booth-caption" type="text" placeholder="A little memory from us..." maxlength="180" /></label>
+              <button class="button button-primary share-button" id="share-photo" disabled>Send your photo link ✉</button>
+              <p class="booth-hint" id="booth-hint">The link requires Supabase. She can open it later on any device.</p>
+            </div>
+          </article>
+          <article class="booth-person" id="booth-person-two">
+            <header><span>PHOTO TWO</span><h3>Her photo</h3><p>She adds this when she opens your link.</p></header>
+            <div class="booth-stage">
+              <video id="partner-video" autoplay playsinline muted hidden></video>
+              <img id="partner-preview" alt="Her photobooth picture" hidden />
+              <div class="booth-empty" id="partner-empty"><span class="camera-doodle">♡</span><span>Her picture goes here</span></div>
+              <div class="booth-countdown" id="partner-countdown" hidden></div>
+              <span class="booth-flash" id="partner-flash"></span>
+            </div>
+            <div class="booth-controls">
+              <div class="booth-selects"><label class="control-row">Filter<select id="partner-filter"><option value="none">Natural</option><option value="warm">Warm glow</option><option value="pink">Rosy</option><option value="lavender">Lavender</option><option value="vintage">Vintage</option></select></label><label class="control-row">Timer<select id="partner-timer"><option value="0">No timer</option><option value="3">3 seconds</option><option value="5">5 seconds</option></select></label></div>
+              <div class="booth-buttons"><button class="button button-outline" id="partner-camera-start">Start camera</button><button class="button button-primary" id="partner-capture">Take photo ♡</button></div>
+              <label class="button button-small button-outline file-button" for="partner-file">Choose a photo</label><input id="partner-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden />
+              <p class="booth-hint" id="partner-camera-hint">The second photo stays on this device while you make your combined strip.</p>
+            </div>
+          </article>
+        </div>
+        <div class="booth-export">
+          <div class="booth-export-caption"><label for="booth-caption-output">Caption on your photo strip</label><input id="booth-caption-output" type="text" maxlength="120" placeholder="Our little moment" /></div>
+          <button class="button button-outline" id="compose-booth" disabled>Make our photo strip</button>
+          <div class="booth-result" id="booth-result" hidden><img id="combined-preview" alt="Two-photo booth strip preview" /><div><button class="button button-primary" id="download-jpeg">Download JPEG</button><button class="button button-outline" id="download-pdf">Download PDF</button></div></div>
+        </div>
+      </section>
+
+      <section class="letters-section section-wrap" id="letters">
+        <div class="section-heading">
+          <p class="eyebrow">For any kind of day <span class="tiny-star">✦</span></p>
+          <h2>Little <em>Love Letters</em></h2>
+          <p>Pick an envelope. A note is tucked inside, waiting for you.</p>
+        </div>
+        <div class="letter-grid" id="letter-grid"></div>
+        <div class="letter-editor"><label for="letter-edit">Make these words yours</label><select id="letter-select"></select><textarea id="letter-edit" rows="3" placeholder="Write your own words here..."></textarea><button class="button button-small button-outline" id="save-letter">Save this letter on this device</button></div>
+      </section>
+
+      <section class="cake-section section-wrap" id="cake">
+        <div class="section-heading">
+          <p class="eyebrow">Close your eyes, darling <span class="tiny-star">✦</span></p>
+          <h2>Make a Wish, <em>Birthday Girl!</em></h2>
+          <p>Tap each candle when you're ready to make your wish.</p>
+        </div>
+        <div class="cake-scene">
+          <div class="cake-candles" id="cake-candles"><button class="candle lit" aria-label="Blow out candle 1"><span class="flame"></span></button><button class="candle lit" aria-label="Blow out candle 2"><span class="flame"></span></button><button class="candle lit" aria-label="Blow out candle 3"><span class="flame"></span></button></div>
+          <div class="cake-top"></div><div class="cake-middle"></div><div class="cake-bottom"></div><div class="cake-plate"></div>
+        </div>
+        <p class="wish-message" id="wish-message" aria-live="polite">Three little wishes, just for you.</p>
+        <div class="editable-message"><label for="birthday-message">Your birthday note</label><textarea id="birthday-message" rows="2">I hope this year brings you every little thing that makes your heart feel full. I love choosing you, today and always.</textarea><button class="button button-small button-outline" id="save-birthday">Save birthday note</button></div>
+      </section>
+
+      <section class="playlist-section section-wrap" id="playlist">
+        <div class="section-heading section-heading-left"><p class="eyebrow">Press play, think of us <span class="tiny-star">✦</span></p><h2>Songs That <em>Remind Me of You</em></h2><p>Add songs from your device or paste a Spotify link.</p></div>
+        <div class="music-player"><div class="album-art" aria-hidden="true"><span>♫</span><i>♡</i></div><div class="player-main"><div class="player-title"><div><p class="eyebrow">OUR LITTLE SOUNDTRACK</p><h3 id="track-title">Choose a song to begin</h3></div><label class="button button-small button-outline" for="audio-upload">Add songs ＋</label><input id="audio-upload" type="file" accept="audio/*" multiple hidden /></div><audio id="audio-player"></audio><input id="audio-progress" class="progress-range" type="range" min="0" max="100" value="0" aria-label="Song progress"><div class="player-controls"><span id="audio-current">0:00</span><div><button id="audio-prev" aria-label="Previous song">◀</button><button class="play-button" id="audio-toggle" aria-label="Play">▶</button><button id="audio-next" aria-label="Next song">▶</button></div><span id="audio-duration">0:00</span></div><ol class="track-list" id="track-list"></ol></div></div>
+        <form class="spotify-connect" id="spotify-form">
+          <div class="spotify-heading"><p class="eyebrow">YOUR SPOTIFY</p><h3>Play from Spotify</h3></div>
+          <label for="spotify-url">Spotify track, album, or playlist link<input id="spotify-url" type="url" placeholder="https://open.spotify.com/playlist/..." autocomplete="url" required /></label>
+          <div class="spotify-actions"><button class="button button-primary button-small" type="submit">Add Spotify player</button><button class="button button-outline button-small" id="spotify-clear" type="button" hidden>Remove link</button></div>
+          <p class="spotify-note" id="spotify-message" aria-live="polite">Playback uses Spotify's official embedded player and may require a Spotify account.</p>
+        </form>
+        <div class="spotify-embed" id="spotify-embed" hidden></div>
+      </section>
+
+      <section class="reasons-section section-wrap" id="reasons">
+        <div class="section-heading"><p class="eyebrow">A hundred tiny reminders <span class="tiny-star">✦</span></p><h2>100 Reasons <em>Why I Love You</em></h2><p>Fill these with the little things only you know.</p></div>
+        <div class="reason-card"><span class="reason-number" id="reason-number">01</span><p id="reason-text">Add your first reason in the list below.</p><div class="reason-controls"><button id="reason-prev" aria-label="Previous reason">←</button><button id="reason-random">Pick one for me <span>✦</span></button><button id="reason-next" aria-label="Next reason">→</button></div></div>
+        <details class="personalize-details"><summary>Edit your 100 reasons</summary><div class="reason-editor"><textarea id="reasons-edit" rows="8" placeholder="One reason per line. Add your own personal reasons here."></textarea><button class="button button-small button-outline" id="save-reasons">Save reasons on this device</button></div></details>
+      </section>
+
+      <section class="jar-section section-wrap" id="love-jar">
+        <div class="section-heading"><p class="eyebrow">One note, whenever you need one <span class="tiny-star">✦</span></p><h2>A Jar Full of <em>Love</em></h2><p>Tap the jar to pick a note. Add your own words underneath.</p></div>
+        <button class="love-jar" id="draw-note" aria-label="Pick a note from the jar"><span class="jar-lid"></span><span class="jar-neck"></span><span class="jar-body"><i>♡</i><i>✦</i><i>♡</i><i>✧</i><i>♥</i><b>tap for a note</b></span></button>
+        <p class="jar-note" id="jar-note" aria-live="polite">A little love note is waiting inside.</p>
+        <details class="personalize-details"><summary>Add or edit jar notes</summary><div class="reason-editor"><textarea id="jar-edit" rows="5" placeholder="One little note per line."></textarea><button class="button button-small button-outline" id="save-jar">Save notes on this device</button></div></details>
+      </section>
+
+      <section class="gift-section section-wrap" id="gift">
+        <div class="section-heading"><p class="eyebrow">One last little surprise <span class="tiny-star">✦</span></p><h2>A Mystery <em>Gift</em></h2><p>There's something tucked away for you.</p></div>
+        <button class="gift-box" id="open-gift" aria-label="Open the mystery gift"><span class="gift-lid"><i></i></span><span class="gift-body"><i></i></span><span class="gift-bow">♡</span></button>
+        <p class="gift-message" id="gift-message" hidden>Your biggest gift is having someone who will keep choosing you, loving you, and making memories with you.</p>
+        <details class="personalize-details"><summary>Edit the surprise message</summary><div class="reason-editor"><textarea id="gift-edit" rows="2"></textarea><button class="button button-small button-outline" id="save-gift">Save message on this device</button></div></details>
+      </section>
+    </main>
+
+    <footer class="site-footer"><span class="footer-flower">✿</span><p>Made with all my love, for you.</p><a href="#home">Back to the beginning ↑</a><small>December 20 · always us</small></footer>
+
+    <dialog class="memory-dialog" id="memory-dialog" aria-label="Memory details">
+      <button class="dialog-close" id="dialog-close" aria-label="Close memory">×</button>
+      <button class="dialog-arrow dialog-prev" id="dialog-prev" aria-label="Previous photo">←</button>
+      <div class="dialog-content" id="dialog-content"></div>
+      <button class="dialog-arrow dialog-next" id="dialog-next" aria-label="Next photo">→</button>
+    </dialog>
+    <dialog class="edit-dialog" id="edit-dialog" aria-label="Edit memory details">
+      <button class="dialog-close" id="edit-close" aria-label="Close editor">×</button>
+      <form id="edit-form">
+        <p class="eyebrow">A few details for this page</p>
+        <input id="edit-id" type="hidden" />
+        <label>Title <input id="edit-title" type="text" maxlength="100" required /></label>
+        <label>Caption <textarea id="edit-caption" rows="3" maxlength="500"></textarea></label>
+        <label>Date <input id="edit-date" type="date" /></label>
+        <div class="edit-actions"><button class="button button-outline" id="edit-cancel" type="button">Cancel</button><button class="button button-primary" type="submit">Save memory</button></div>
+      </form>
+    </dialog>
+    <dialog class="letter-dialog" id="letter-dialog" aria-label="Love letter"><button class="dialog-close" id="letter-close" aria-label="Close letter">×</button><span class="letter-stamp">♡</span><p class="eyebrow" id="letter-dialog-title"></p><p id="letter-dialog-copy"></p><span class="letter-signoff">with all my love, always</span></dialog>
+    <dialog class="share-dialog" id="share-dialog" aria-label="Shared memory"><button class="dialog-close" id="share-close" aria-label="Close shared memory">×</button><div id="share-content"></div></dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
