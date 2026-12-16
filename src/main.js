@@ -107,7 +107,7 @@ async function loadEntries() {
     try {
       const localEntries = await localRequest('readonly', (store) => store.getAll());
       state.entries = includeBundledMemories(localEntries);
-      setCloudStatus('Private preview on this device', 'local');
+      setCloudStatus(`${bundledMemories.length} bundled photos · new uploads stay on this device`, 'local');
     } catch (error) {
       setCloudStatus('Local photo storage is unavailable in this browser', 'error');
       state.entries = [];
