@@ -9,6 +9,7 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0",
     "@supabase/supabase-js": "^2.49.1",
     "jspdf": "^4.2.1"
   },

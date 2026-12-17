@@ -30,6 +30,15 @@ const state = {
   boothUrl: null,
   partnerBlob: null,
   partnerUrl: null,
+  boothSourceBlob: null,
+  partnerSourceBlob: null,
+  faceLandmarker: null,
+  faceLandmarkerPromise: null,
+  faceLandmarks: { booth: null, partner: null },
+  faceVideoTimes: { booth: -1, partner: -1 },
+  faceLastVideoTime: { booth: -1, partner: -1 },
+  faceDetectionTimes: { booth: 0, partner: 0 },
+  faceLandmarkerBusy: false,
   combinedBlob: null,
   combinedUrl: null,
   handoffId: null,
@@ -392,6 +401,241 @@ const filterStyles = {
   lavender: 'saturate(.88) hue-rotate(18deg)', vintage: 'sepia(.38) contrast(.94) saturate(.8)',
 };
 
+const faceEffects = {
+  dog: [{ icon: '🐶', x: 0, y: .16, size: .32 }, { icon: '🐾', x: -.48, y: -.35, size: .16 }, { icon: '🐾', x: .48, y: -.35, size: .16 }],
+  cat: [{ icon: '🐱', x: 0, y: .14, size: .31 }, { icon: '✨', x: -.55, y: -.42, size: .14 }, { icon: '✨', x: .55, y: -.42, size: .14 }],
+  bunny: [{ icon: '🌸', x: 0, y: -.57, size: .2 }, { icon: '🐰', x: 0, y: .16, size: .3 }],
+  bear: [{ icon: '🐻', x: 0, y: .15, size: .32 }, { icon: '🍯', x: .55, y: .38, size: .15 }],
+  fox: [{ icon: '🦊', x: 0, y: .15, size: .31 }, { icon: '🍂', x: -.55, y: -.4, size: .14 }, { icon: '🍂', x: .55, y: -.4, size: .14 }],
+  panda: [{ icon: '🐼', x: 0, y: .15, size: .32 }, { icon: '🎋', x: .57, y: .35, size: .16 }],
+  tiger: [{ icon: '🐯', x: 0, y: .15, size: .31 }, { icon: '⭐', x: -.53, y: -.4, size: .13 }, { icon: '⭐', x: .53, y: -.4, size: .13 }],
+  unicorn: [{ icon: '🦄', x: 0, y: .1, size: .33 }, { icon: '🌈', x: 0, y: -.62, size: .2 }],
+  butterfly: [{ icon: '🦋', x: -.55, y: -.06, size: .2 }, { icon: '🦋', x: .55, y: -.06, size: .2 }, { icon: '💜', x: 0, y: -.55, size: .14 }],
+  flowers: [{ icon: '🌸', x: -.56, y: -.55, size: .17 }, { icon: '🌼', x: -.28, y: -.64, size: .16 }, { icon: '🌺', x: 0, y: -.67, size: .18 }, { icon: '🌼', x: .28, y: -.64, size: .16 }, { icon: '🌸', x: .56, y: -.55, size: .17 }],
+  sparkles: [{ icon: '✨', x: -.55, y: -.45, size: .18 }, { icon: '✨', x: .55, y: -.45, size: .18 }, { icon: '✦', x: -.65, y: .12, size: .13 }, { icon: '✦', x: .65, y: .12, size: .13 }, { icon: '✨', x: 0, y: -.72, size: .16 }],
+  hearts: [{ icon: '💖', x: 0, y: .16, size: .28 }, { icon: '💕', x: -.52, y: -.42, size: .18 }, { icon: '💕', x: .52, y: -.42, size: .18 }],
+  halo: [{ icon: '😇', x: 0, y: .16, size: .28 }, { icon: '😇', x: 0, y: -.72, size: .16 }, { icon: '✨', x: -.48, y: -.52, size: .13 }, { icon: '✨', x: .48, y: -.52, size: .13 }],
+  crown: [{ icon: '👑', x: 0, y: -.68, size: .28 }, { icon: '💎', x: -.55, y: -.35, size: .14 }, { icon: '💎', x: .55, y: -.35, size: .14 }],
+  angel: [{ icon: '🪽', x: -.65, y: .08, size: .23 }, { icon: '🪽', x: .65, y: .08, size: .23 }, { icon: '😇', x: 0, y: -.66, size: .16 }],
+  rainbow: [{ icon: '🌈', x: 0, y: -.64, size: .28 }, { icon: '☁️', x: -.55, y: -.45, size: .15 }, { icon: '☁️', x: .55, y: -.45, size: .15 }],
+  party: [{ icon: '🥳', x: 0, y: .15, size: .31 }, { icon: '🎉', x: -.55, y: -.48, size: .17 }, { icon: '🎊', x: .55, y: -.48, size: .17 }],
+  stars: [{ icon: '🌟', x: 0, y: -.67, size: .2 }, { icon: '⭐', x: -.58, y: -.08, size: .15 }, { icon: '⭐', x: .58, y: -.08, size: .15 }, { icon: '✨', x: 0, y: .58, size: .14 }],
+};
+
+function getFaceLandmarks(source, slot) {
+  const timestamp = Math.max(performance.now(), ...Object.values(state.faceVideoTimes).map((value) => value + 1));
+  state.faceVideoTimes[slot] = timestamp;
+  return state.faceLandmarker.detectForVideo(source, timestamp).faceLandmarks[0] || null;
+}
+
+async function ensureFaceLandmarker() {
+  if (state.faceLandmarker) return state.faceLandmarker;
+  if (!state.faceLandmarkerPromise) {
+    state.faceLandmarkerPromise = (async () => {
+      const { FaceLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
+      const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm');
+      state.faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+        },
+        runningMode: 'VIDEO',
+        numFaces: 1,
+        minFaceDetectionConfidence: .5,
+        minFacePresenceConfidence: .5,
+        minTrackingConfidence: .5,
+      });
+      return state.faceLandmarker;
+    })().catch((error) => {
+      state.faceLandmarkerPromise = null;
+      throw error;
+    });
+  }
+  return state.faceLandmarkerPromise;
+}
+
+function drawFaceEffect(context, slot, landmarks, x, y, width, height, mirror = false) {
+  const effect = $(`#${slot}-effect`).value;
+  if (effect === 'none' || !landmarks || landmarks.length < 455) return false;
+  const point = (index) => ({
+    x: x + (mirror ? 1 - landmarks[index].x : landmarks[index].x) * width,
+    y: y + landmarks[index].y * height,
+  });
+  const nose = point(1);
+  const cheekA = point(234);
+  const cheekB = point(454);
+  const eyeA = point(33);
+  const eyeB = point(263);
+  const forehead = point(10);
+  const faceWidth = Math.hypot(cheekB.x - cheekA.x, cheekB.y - cheekA.y);
+  if (faceWidth < 12) return false;
+  const eyes = [eyeA, eyeB].sort((a, b) => a.x - b.x);
+  const angle = Math.atan2(eyes[1].y - eyes[0].y, eyes[1].x - eyes[0].x);
+  const toLocal = (item) => {
+    const dx = item.x - nose.x;
+    const dy = item.y - nose.y;
+    return {
+      x: (dx * Math.cos(angle) + dy * Math.sin(angle)) / faceWidth,
+      y: (-dx * Math.sin(angle) + dy * Math.cos(angle)) / faceWidth,
+    };
+  };
+  const foreheadLocal = toLocal(forehead);
+  const eyeLocals = [toLocal(eyeA), toLocal(eyeB)];
+
+  context.save();
+  context.translate(nose.x, nose.y);
+  context.rotate(angle);
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.shadowColor = 'rgba(57, 34, 54, .24)';
+  context.shadowBlur = Math.max(2, faceWidth * .025);
+
+  if (effect === 'elephant') {
+    context.fillStyle = '#8b9098';
+    context.strokeStyle = '#69717b';
+    context.lineWidth = faceWidth * .035;
+    for (const side of [-1, 1]) {
+      context.beginPath();
+      context.ellipse(side * faceWidth * .52, foreheadLocal.y * faceWidth * .42, faceWidth * .27, faceWidth * .34, side * -.22, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+      context.fillStyle = '#e8a9b5';
+      context.beginPath();
+      context.ellipse(side * faceWidth * .52, foreheadLocal.y * faceWidth * .42, faceWidth * .15, faceWidth * .23, side * -.22, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = '#8b9098';
+    }
+    context.beginPath();
+    context.moveTo(-faceWidth * .08, -faceWidth * .03);
+    context.bezierCurveTo(-faceWidth * .08, faceWidth * .22, faceWidth * .07, faceWidth * .38, faceWidth * .02, faceWidth * .56);
+    context.bezierCurveTo(faceWidth * .0, faceWidth * .68, -faceWidth * .18, faceWidth * .63, -faceWidth * .14, faceWidth * .52);
+    context.strokeStyle = '#69717b';
+    context.lineWidth = faceWidth * .18;
+    context.lineCap = 'round';
+    context.stroke();
+    context.strokeStyle = '#c9cbd0';
+    context.lineWidth = faceWidth * .085;
+    context.stroke();
+    context.fillStyle = '#fff8ec';
+    for (const side of [-1, 1]) {
+      context.beginPath();
+      context.moveTo(side * faceWidth * .18, faceWidth * .14);
+      context.lineTo(side * faceWidth * .26, faceWidth * .3);
+      context.lineTo(side * faceWidth * .1, faceWidth * .25);
+      context.closePath();
+      context.fill();
+    }
+  } else if (effect === 'sunglasses') {
+    const lensWidth = Math.max(.22, Math.abs(eyeLocals[1].x - eyeLocals[0].x) * .52) * faceWidth;
+    const lensHeight = lensWidth * .62;
+    context.fillStyle = 'rgba(43, 41, 58, .92)';
+    context.strokeStyle = '#f7d88d';
+    context.lineWidth = faceWidth * .025;
+    for (const eye of eyeLocals) {
+      context.beginPath();
+      context.roundRect(eye.x * faceWidth - lensWidth / 2, eye.y * faceWidth - lensHeight / 2, lensWidth, lensHeight, lensHeight * .25);
+      context.fill();
+      context.stroke();
+    }
+    context.beginPath();
+    context.moveTo(eyeLocals[0].x * faceWidth + lensWidth / 2, eyeLocals[0].y * faceWidth);
+    context.lineTo(eyeLocals[1].x * faceWidth - lensWidth / 2, eyeLocals[1].y * faceWidth);
+    context.stroke();
+  } else {
+    context.font = `${Math.max(14, faceWidth * .3)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+    for (const item of faceEffects[effect] || []) {
+      context.font = `${Math.max(14, faceWidth * item.size)}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+      context.fillText(item.icon, item.x * faceWidth, item.y * faceWidth);
+    }
+    if (effect === 'cat' || effect === 'bunny') {
+      context.shadowBlur = 0;
+      context.strokeStyle = '#55404d';
+      context.lineWidth = faceWidth * .012;
+      context.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        context.beginPath();
+        context.moveTo(side * faceWidth * .06, faceWidth * .05);
+        context.lineTo(side * faceWidth * .52, -faceWidth * .05);
+        context.moveTo(side * faceWidth * .06, faceWidth * .11);
+        context.lineTo(side * faceWidth * .48, faceWidth * .18);
+        context.stroke();
+      }
+      context.fillStyle = '#e98caa';
+      context.beginPath();
+      context.moveTo(-faceWidth * .06, faceWidth * .015);
+      context.lineTo(faceWidth * .06, faceWidth * .015);
+      context.lineTo(0, faceWidth * .09);
+      context.closePath();
+      context.fill();
+    }
+  }
+  context.restore();
+  return true;
+}
+
+function renderLiveFaceEffects() {
+  for (const slot of ['booth', 'partner']) {
+    const videoId = slot === 'booth' ? 'camera-video' : 'partner-video';
+    const video = $(`#${videoId}`);
+    const canvas = $(`#${slot}-effect-overlay`);
+    const context = canvas.getContext('2d');
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    context.clearRect(0, 0, width, height);
+    if (video.hidden || !video.videoWidth || !width || !height || $(`#${slot}-effect`).value === 'none') {
+      state.faceLandmarks[slot] = null;
+      state.faceLastVideoTime[slot] = -1;
+      continue;
+    }
+    const now = performance.now();
+    if (state.faceLandmarker && !state.faceLandmarkerBusy && video.readyState >= 2
+      && video.currentTime !== state.faceLastVideoTime[slot] && now - state.faceDetectionTimes[slot] > 45) {
+      state.faceLandmarkerBusy = true;
+      state.faceLastVideoTime[slot] = video.currentTime;
+      state.faceDetectionTimes[slot] = now;
+      try {
+        state.faceLandmarks[slot] = getFaceLandmarks(video, slot);
+        $(`#${slot}-face-hint`).textContent = state.faceLandmarks[slot]
+          ? 'Face tracking is on — move your head and the effect follows.'
+          : 'No face found yet. Look toward the camera.';
+      } catch (error) {
+        $(`#${slot}-face-hint`).textContent = `Face tracking stopped: ${error.message}`;
+      } finally {
+        state.faceLandmarkerBusy = false;
+      }
+    }
+    if (!video.videoWidth || !state.faceLandmarks[slot]) continue;
+    const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
+    const imageWidth = video.videoWidth * scale;
+    const imageHeight = video.videoHeight * scale;
+    drawFaceEffect(context, slot, state.faceLandmarks[slot], (width - imageWidth) / 2, (height - imageHeight) / 2, imageWidth, imageHeight, true);
+  }
+  requestAnimationFrame(renderLiveFaceEffects);
+}
+
+async function applyFaceEffect(blob, slot) {
+  if ($(`#${slot}-effect`).value === 'none') return blob;
+  await ensureFaceLandmarker();
+  const image = await imageFromBlob(blob);
+  const landmarks = getFaceLandmarks(image, slot);
+  if (!landmarks) throw new Error('No face was found in that photo. Try a clear photo with the face visible.');
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0);
+  drawFaceEffect(context, slot, landmarks, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((result) => {
+      if (result) resolve(result);
+      else reject(new Error('Could not apply the face effect to this photo.'));
+    }, 'image/jpeg', 0.96);
+  });
+}
+
 function updateBoothButtons() {
   $('#share-photo').disabled = !state.boothBlob || Boolean(state.handoffId);
   $('#compose-booth').disabled = !(state.boothBlob && state.partnerBlob);
@@ -402,9 +646,10 @@ function stopCamera(streamKey) {
   state[streamKey] = null;
 }
 
-function setBoothImage(blob, handoffId = null) {
+function setBoothImage(blob, handoffId = null, sourceBlob = blob) {
   stopCamera('cameraStream');
   state.boothBlob = blob;
+  state.boothSourceBlob = sourceBlob;
   state.handoffId = handoffId;
   if (state.boothUrl) URL.revokeObjectURL(state.boothUrl);
   state.boothUrl = URL.createObjectURL(blob);
@@ -415,9 +660,10 @@ function setBoothImage(blob, handoffId = null) {
   updateBoothButtons();
 }
 
-function setPartnerImage(blob) {
+function setPartnerImage(blob, sourceBlob = blob) {
   stopCamera('partnerCameraStream');
   state.partnerBlob = blob;
+  state.partnerSourceBlob = sourceBlob;
   if (state.partnerUrl) URL.revokeObjectURL(state.partnerUrl);
   state.partnerUrl = URL.createObjectURL(blob);
   $('#partner-preview').src = state.partnerUrl;
@@ -439,14 +685,22 @@ async function startCamera(slot) {
   }
   const isFirst = slot === 'camera';
   const video = $(`#${slot}-video`);
+  const effectSlot = isFirst ? 'booth' : 'partner';
   const streamKey = isFirst ? 'cameraStream' : 'partnerCameraStream';
   try {
     state[streamKey]?.getTracks().forEach((track) => track.stop());
     state[streamKey] = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
     video.srcObject = state[streamKey];
+    video.style.filter = filterCss(isFirst ? 'booth' : 'partner');
     video.hidden = false;
     $(`#${isFirst ? 'booth-preview' : 'partner-preview'}`).hidden = true;
     $(`#${isFirst ? 'booth-empty' : 'partner-empty'}`).hidden = true;
+    if ($(`#${effectSlot}-effect`).value !== 'none') {
+      $(`#${effectSlot}-face-hint`).textContent = 'Loading face tracking…';
+      ensureFaceLandmarker()
+        .then(() => { $(`#${effectSlot}-face-hint`).textContent = 'Face tracking is ready. Look toward the camera.'; })
+        .catch((error) => { $(`#${effectSlot}-face-hint`).textContent = `Face tracking could not start: ${error.message}`; });
+    }
   } catch (error) {
     const message = error.name === 'NotAllowedError'
       ? 'Camera permission was denied. Allow camera access or choose a photo instead.'
@@ -458,6 +712,7 @@ async function startCamera(slot) {
 
 async function capturePhoto(slot) {
   const isFirst = slot === 'camera';
+  const effectSlot = isFirst ? 'booth' : 'partner';
   const video = $(`#${slot}-video`);
   const countdownNode = $(`#${isFirst ? 'booth' : 'partner'}-countdown`);
   const timer = $(`#${isFirst ? 'booth' : 'partner'}-timer`);
@@ -465,6 +720,14 @@ async function capturePhoto(slot) {
     if (isFirst) $('#booth-hint').textContent = 'Start this camera first, or choose a photo from your device.';
     else $('#partner-camera-hint').textContent = 'Start this camera first, or choose a photo from your device.';
     return;
+  }
+  if ($(`#${effectSlot}-effect`).value !== 'none') {
+    try {
+      await ensureFaceLandmarker();
+    } catch (error) {
+      $(`#${effectSlot}-face-hint`).textContent = `Face tracking could not start: ${error.message}`;
+      return;
+    }
   }
   const countdown = Number(timer.value);
   if (countdown) {
@@ -483,14 +746,40 @@ async function capturePhoto(slot) {
   context.translate(canvas.width, 0);
   context.scale(-1, 1);
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.filter = 'none';
+  let sourceBlob;
+  let photoBlob;
+  try {
+    sourceBlob = await canvasToJpegBlob(canvas);
+    photoBlob = sourceBlob;
+    if ($(`#${effectSlot}-effect`).value !== 'none') {
+      const landmarks = getFaceLandmarks(canvas, effectSlot);
+      if (!landmarks) {
+        $(`#${effectSlot}-face-hint`).textContent = 'No face found. Look toward the camera and try again.';
+        return;
+      }
+      drawFaceEffect(context, effectSlot, landmarks, 0, 0, canvas.width, canvas.height);
+      photoBlob = await canvasToJpegBlob(canvas);
+    }
+  } catch (error) {
+    $(`#${effectSlot}-face-hint`).textContent = `Could not apply the face effect: ${error.message}`;
+    return;
+  }
   const flash = $(`#${isFirst ? 'booth' : 'partner'}-flash`);
   flash.classList.add('flash');
   setTimeout(() => flash.classList.remove('flash'), 320);
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    if (isFirst) setBoothImage(blob);
-    else setPartnerImage(blob);
-  }, 'image/jpeg', 0.96);
+  if (isFirst) setBoothImage(photoBlob, null, sourceBlob);
+  else setPartnerImage(photoBlob, sourceBlob);
+}
+
+function canvasToJpegBlob(canvas) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error('Could not encode this photo.'));
+    }, 'image/jpeg', 0.96);
+  });
 }
 
 function drawCover(context, image, x, y, width, height, filter) {
@@ -576,17 +865,65 @@ async function downloadCombinedPdf() {
 }
 
 function setupPhotobooth() {
+  requestAnimationFrame(renderLiveFaceEffects);
   $('#camera-start').addEventListener('click', () => startCamera('camera'));
   $('#partner-camera-start').addEventListener('click', () => startCamera('partner'));
   $('#capture-photo').addEventListener('click', () => capturePhoto('camera'));
   $('#partner-capture').addEventListener('click', () => capturePhoto('partner'));
-  for (const [inputId, setter] of [['booth-file', setBoothImage], ['partner-file', setPartnerImage]]) {
+  for (const [inputId, slot] of [['booth-file', 'booth'], ['partner-file', 'partner']]) {
     $(`#${inputId}`).addEventListener('change', (event) => {
       const file = event.target.files[0];
       const supportedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-      if (file && supportedTypes.includes(file.type) && file.size <= 20 * 1024 * 1024) setter(file);
+      if (file && supportedTypes.includes(file.type) && file.size <= 20 * 1024 * 1024) {
+        applyFaceEffect(file, slot).then((photo) => {
+          if (slot === 'booth') setBoothImage(photo, null, file);
+          else setPartnerImage(photo, file);
+        }).catch((error) => {
+          $(`#${slot}-face-hint`).textContent = error.message;
+          window.alert(error.message);
+        });
+      }
       else if (file) window.alert('Choose a JPEG, PNG, WebP, or GIF image smaller than 20 MB.');
       event.target.value = '';
+    });
+  }
+  for (const slot of ['booth', 'partner']) {
+    $(`#${slot}-effect`).addEventListener('change', async () => {
+      state.faceLandmarks[slot] = null;
+      const video = $(`#${slot === 'booth' ? 'camera' : 'partner'}-video`);
+      const preview = $(`#${slot}-preview`);
+      const source = state[`${slot}SourceBlob`];
+      const hint = $(`#${slot}-face-hint`);
+      if ($(`#${slot}-effect`).value === 'none') {
+        if (video.hidden && source && !preview.hidden) {
+          const handoffId = slot === 'booth' ? state.handoffId : null;
+          if (slot === 'booth') setBoothImage(source, handoffId, source);
+          else setPartnerImage(source, source);
+        }
+        hint.textContent = 'Choose an effect to track it to your face and save it with the photo.';
+        return;
+      }
+      if (!video.hidden) {
+        hint.textContent = 'Loading face tracking…';
+        ensureFaceLandmarker()
+          .then(() => { hint.textContent = 'Face tracking is ready. Look toward the camera.'; })
+          .catch((error) => { hint.textContent = `Face tracking could not start: ${error.message}`; });
+        return;
+      }
+      if (source && !preview.hidden) {
+        hint.textContent = 'Finding your face and applying the effect…';
+        try {
+          const photo = await applyFaceEffect(source, slot);
+          if (slot === 'booth') setBoothImage(photo, state.handoffId, source);
+          else setPartnerImage(photo, source);
+          hint.textContent = 'Effect applied and saved with the photo.';
+        } catch (error) {
+          hint.textContent = error.message;
+          window.alert(error.message);
+        }
+        return;
+      }
+      hint.textContent = 'Start the camera or choose a photo to use this effect.';
     });
   }
   for (const [filterId, videoId] of [['booth-filter', 'camera-video'], ['partner-filter', 'partner-video']]) {
