@@ -1107,6 +1107,7 @@ function setupPhotobooth() {
         applyFaceEffect(file, slot).then((photo) => {
           if (slot === 'booth') setBoothImage(photo, null, file);
           else setPartnerImage(photo, file);
+          if ($(`#${slot}-effect`).value !== 'none') $(`#${slot}-face-hint`).textContent = 'Effect applied to your face and saved with the photo.';
         }).catch((error) => {
           $(`#${slot}-face-hint`).textContent = error.message;
           window.alert(error.message);
